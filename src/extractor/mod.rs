@@ -27,7 +27,7 @@ use crate::platform::{NormalizedUrl, Platform, UrlKind};
 
 use self::gallerydl::GalleryDl;
 use self::process::{ProcessError, ProcessRunner};
-use self::ytdlp::YtDlp;
+use self::ytdlp::{CookieFiles, YtDlp};
 
 /// Largest JSON we accept from a tool. A 29-photo TikTok slideshow is ~1 MB.
 pub const MAX_TOOL_OUTPUT: usize = 20 * 1024 * 1024;
@@ -339,7 +339,10 @@ impl Router<YtDlp, GalleryDl> {
                 runner.clone(),
                 limits,
             )
-            .with_youtube_cookies(config.youtube_cookies_file.clone())
+            .with_cookies(CookieFiles {
+                youtube: config.youtube_cookies_file.clone(),
+                instagram: config.instagram_cookies_file.clone(),
+            })
             .with_youtube_player_client(config.youtube_player_client.clone()),
             GalleryDl::new(config.gallerydl_path.clone(), proxy, runner, limits),
         )

@@ -35,6 +35,9 @@ pub struct Config {
     /// Cookies (Netscape format) of a spare YouTube account, for when YouTube
     /// asks the server to "sign in to confirm you're not a bot". YouTube only.
     pub youtube_cookies_file: Option<PathBuf>,
+    /// Cookies (Netscape format) of a spare Instagram account: Instagram shows
+    /// a login wall to Render's IP even for public reels. Instagram only.
+    pub instagram_cookies_file: Option<PathBuf>,
     /// yt-dlp's YouTube `player_client` list, e.g. `visionos` (no JavaScript
     /// challenge to solve: 14 s instead of 40 s on Render's free CPU).
     /// `None` = yt-dlp's default clients.
@@ -84,6 +87,7 @@ impl Default for Config {
             ffmpeg_max_concurrency: 4,
             extract_proxy_url: None,
             youtube_cookies_file: None,
+            instagram_cookies_file: None,
             youtube_player_client: None,
             max_filesize_mb: 500,
             max_duration_secs: 3600,
@@ -154,6 +158,7 @@ impl Config {
             )?,
             extract_proxy_url: lookup("EXTRACT_PROXY_URL").filter(|v| !v.is_empty()),
             youtube_cookies_file: non_empty(lookup("YOUTUBE_COOKIES_FILE")).map(PathBuf::from),
+            instagram_cookies_file: non_empty(lookup("INSTAGRAM_COOKIES_FILE")).map(PathBuf::from),
             youtube_player_client: parse_player_client(lookup("YOUTUBE_PLAYER_CLIENT"))?,
             max_filesize_mb: parse_or(&lookup, "MAX_FILESIZE_MB", d.max_filesize_mb)?,
             max_duration_secs: parse_or(&lookup, "MAX_DURATION_SECS", d.max_duration_secs)?,
@@ -387,6 +392,7 @@ mod tests {
         assert_eq!(cfg.max_streams_per_ip, 3);
         assert!(cfg.extract_proxy_url.is_none());
         assert!(cfg.youtube_cookies_file.is_none());
+        assert!(cfg.instagram_cookies_file.is_none());
     }
 
     #[test]
@@ -422,6 +428,25 @@ mod tests {
         );
         let empty = Config::from_lookup(env(&[("YOUTUBE_COOKIES_FILE", " ")])).unwrap();
         assert!(empty.youtube_cookies_file.is_none());
+    }
+
+    #[test]
+    fn instagram_cookies_file_is_read() {
+        let cfg = Config::from_lookup(env(&[(
+            "INSTAGRAM_COOKIES_FILE",
+            "/etc/secrets/instagram-cookies.txt",
+        )]))
+        .unwrap();
+        assert_eq!(
+            cfg.instagram_cookies_file.as_deref(),
+            Some(std::path::Path::new("/etc/secrets/instagram-cookies.txt"))
+        );
+        assert!(
+            cfg.youtube_cookies_file.is_none(),
+            "each platform has its own file"
+        );
+        let empty = Config::from_lookup(env(&[("INSTAGRAM_COOKIES_FILE", "")])).unwrap();
+        assert!(empty.instagram_cookies_file.is_none());
     }
 
     #[test]

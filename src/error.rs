@@ -175,7 +175,10 @@ impl IntoResponse for AppError {
         if status.is_server_error() {
             tracing::error!(code = ?self.code, detail = ?detail, "request failed");
         } else {
-            tracing::debug!(code = ?self.code, detail = ?detail, "request rejected");
+            // `warn`, not `debug`: Render keeps `info` and up, and "nothing
+            // found" for an Instagram post that plays fine in a browser was
+            // invisible there (2026-12-13). `detail` is already log-safe.
+            tracing::warn!(code = ?self.code, detail = ?detail, "request rejected");
         }
         // Vietnamese here; `i18n::localize_errors` swaps in English.
         let body = ErrorBody {

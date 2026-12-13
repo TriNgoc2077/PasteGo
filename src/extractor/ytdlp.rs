@@ -26,8 +26,8 @@ pub struct YtDlp {
     proxy: Option<String>,
     runner: Arc<ProcessRunner>,
     limits: Limits,
-    /// `YOUTUBE_COOKIES_FILE`: a spare account's cookies, YouTube links only.
-    youtube_cookies: Option<PathBuf>,
+    /// Spare accounts' cookies, each sent to its own platform only.
+    cookies: CookieFiles,
     /// `YOUTUBE_PLAYER_CLIENT`, already checked by the config.
     youtube_player_client: Option<String>,
 }
@@ -44,14 +44,14 @@ impl YtDlp {
             proxy,
             runner,
             limits,
-            youtube_cookies: None,
+            cookies: CookieFiles::default(),
             youtube_player_client: None,
         }
     }
 
-    /// Send these cookies to YouTube (and only YouTube). `None` = no cookies.
-    pub fn with_youtube_cookies(mut self, file: Option<PathBuf>) -> Self {
-        self.youtube_cookies = file;
+    /// Send these cookies files, each to its own platform only.
+    pub fn with_cookies(mut self, cookies: CookieFiles) -> Self {
+        self.cookies = cookies;
         self
     }
 
@@ -67,16 +67,33 @@ pub fn youtube_cache_dir() -> PathBuf {
     std::env::temp_dir().join("pastego-ytdlp-cache")
 }
 
-/// Should this link's extraction carry the cookies file?
-pub fn uses_cookies(url: &NormalizedUrl) -> bool {
-    url.platform() == Platform::YouTube
+/// Cookies files (Netscape format) of spare accounts, one per platform.
+/// `None` = that platform gets no cookies.
+#[derive(Debug, Default, Clone)]
+pub struct CookieFiles {
+    /// `YOUTUBE_COOKIES_FILE` (D33).
+    pub youtube: Option<PathBuf>,
+    /// `INSTAGRAM_COOKIES_FILE` (D38).
+    pub instagram: Option<PathBuf>,
+}
+
+impl CookieFiles {
+    /// The file this link's extraction carries: a platform only ever gets
+    /// its own account's cookies, never another platform's.
+    pub fn for_url(&self, url: &NormalizedUrl) -> Option<&Path> {
+        match url.platform() {
+            Platform::YouTube => self.youtube.as_deref(),
+            Platform::Instagram => self.instagram.as_deref(),
+            _ => None,
+        }
+    }
 }
 
 /// Settings that change yt-dlp's command line, besides the link.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct RunOptions<'a> {
     pub proxy: Option<&'a str>,
-    /// Only passed for YouTube links (see [`uses_cookies`]).
+    /// Only for the link's own platform (see [`CookieFiles::for_url`]).
     pub cookies: Option<&'a Path>,
     /// Only used for YouTube links.
     pub youtube_player_client: Option<&'a str>,
@@ -137,9 +154,9 @@ impl Extractor for YtDlp {
         // yt-dlp writes the cookie jar back when it ends, and the original may
         // be read-only (a Render secret file) or used by another run at the
         // same time: every run gets its own private copy, deleted afterwards.
-        let cookies = match &self.youtube_cookies {
-            Some(file) if uses_cookies(url) => Some(CookieCopy::create(file).await?),
-            _ => None,
+        let cookies = match self.cookies.for_url(url) {
+            Some(file) => Some(CookieCopy::create(file).await?),
+            None => None,
         };
         let output = self
             .runner
@@ -159,7 +176,28 @@ impl Extractor for YtDlp {
         if !output.success() {
             return Err(ExtractError::from_tool_output(&output.stderr));
         }
-        parse(&output.stdout, url.platform(), &self.limits)
+        let parsed = parse(&output.stdout, url.platform(), &self.limits);
+        if url.platform() == Platform::Instagram {
+            parsed.map_err(instagram_login_wall)
+        } else {
+            parsed
+        }
+    }
+}
+
+/// Instagram behind its login wall: with `--ignore-no-formats-error` yt-dlp
+/// *succeeds* and returns a post with nothing to download (seen from Render's
+/// IP, 2026-12-13, for a public reel that plays fine elsewhere). Every
+/// Instagram post has a photo or a video, so "no media" there means "you
+/// must log in", not "deleted".
+fn instagram_login_wall(e: ExtractError) -> ExtractError {
+    if e.kind == ExtractErrorKind::NoMedia && e.detail == select::NO_MEDIA_DETAIL {
+        ExtractError::new(
+            ExtractErrorKind::LoginRequired,
+            "[Instagram] no media in yt-dlp's answer: login wall (INSTAGRAM_COOKIES_FILE)",
+        )
+    } else {
+        e
     }
 }
 
@@ -176,7 +214,7 @@ impl CookieCopy {
         let fail = |what: &str, e: std::io::Error| {
             ExtractError::new(
                 ExtractErrorKind::Other,
-                format!("YOUTUBE_COOKIES_FILE: cannot {what}: {e}"),
+                format!("cookies file {}: cannot {what}: {e}", source.display()),
             )
         };
         let content = tokio::fs::read(source).await.map_err(|e| fail("read", e))?;
@@ -392,11 +430,32 @@ mod tests {
     }
 
     #[test]
-    fn cookies_only_for_youtube() {
+    fn each_platform_gets_only_its_own_cookies() {
+        let files = CookieFiles {
+            youtube: Some(PathBuf::from("/s/yt.txt")),
+            instagram: Some(PathBuf::from("/s/ig.txt")),
+        };
         let yt = normalize("https://youtu.be/iUhKSn4tEgk").unwrap();
+        let ig = normalize("https://www.instagram.com/reel/DAbC123xyz/").unwrap();
         let tt = normalize("https://www.tiktok.com/@u/video/1").unwrap();
-        assert!(uses_cookies(&yt));
-        assert!(!uses_cookies(&tt));
+        let x = normalize("https://x.com/u/status/1").unwrap();
+        assert_eq!(files.for_url(&yt), Some(Path::new("/s/yt.txt")));
+        assert_eq!(files.for_url(&ig), Some(Path::new("/s/ig.txt")));
+        assert_eq!(files.for_url(&tt), None);
+        assert_eq!(files.for_url(&x), None);
+        assert_eq!(CookieFiles::default().for_url(&ig), None);
+    }
+
+    #[test]
+    fn instagram_with_nothing_to_download_is_a_login_wall() {
+        let no_media = ExtractError::new(ExtractErrorKind::NoMedia, select::NO_MEDIA_DETAIL);
+        assert_eq!(
+            instagram_login_wall(no_media).kind,
+            ExtractErrorKind::LoginRequired
+        );
+        // Other errors pass through unchanged.
+        let other = ExtractError::new(ExtractErrorKind::NoMedia, "something else");
+        assert_eq!(instagram_login_wall(other).kind, ExtractErrorKind::NoMedia);
     }
 
     #[tokio::test]
@@ -427,7 +486,7 @@ mod tests {
             .await
             .unwrap_err();
         assert!(
-            err.detail.contains("YOUTUBE_COOKIES_FILE"),
+            err.detail.contains("/nonexistent/cookies.txt"),
             "{}",
             err.detail
         );

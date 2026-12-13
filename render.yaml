@@ -31,6 +31,11 @@ services:
       # `youtube-cookies.txt` (docs/ops/deploy-render.md §6).
       - key: YOUTUBE_COOKIES_FILE
         value: /etc/secrets/youtube-cookies.txt
+      # Instagram shows Render's IP a login wall, even for public reels
+      # ("nothing found", 2026-12-13): a spare account's cookies, uploaded as
+      # the Secret File `instagram-cookies.txt` (docs/ops/deploy-render.md §7).
+      - key: INSTAGRAM_COOKIES_FILE
+        value: /etc/secrets/instagram-cookies.txt
       # YouTube on the free CPU: 20–45 s per new link (2026-12-09), more
       # right after a deploy (empty yt-dlp cache). The page waits 105 s.
       - key: EXTRACT_TIMEOUT_SECS

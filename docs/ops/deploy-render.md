@@ -101,3 +101,24 @@ YouTube chặn IP datacenter của Render bằng câu "Sign in to confirm you're
 **`YOUTUBE_PLAYER_CLIENT`** (thử 2026-12-09): Deno giải thử thách chiếm ~19 s trong ~40 s ở 0,1 CPU. Client `visionos` không cần giải (~14,5 s ở máy nhà) **nhưng không hỗ trợ cookies**: có cookies thì yt-dlp bỏ qua nó ("Skipping client … does not support cookies") và link báo `NOT_FOUND`. Không cookies thì IP Render bị chặn. → Trên Render **không đặt** biến này (thử 2026-12-09, đã xoá). Biến vẫn giữ để thử client khác sau này; client phải có `SUPPORTS_COOKIES` trong yt-dlp. Hiện tại: ~35–38 s mỗi link YouTube mới. Cache `--cache-dir` không giúp nhiều (35,8 s → 34,8 s) vì phần nặng là CPU.
 
 **Cách app dùng file:** mỗi lượt phân tích YouTube chép file sang `/tmp` (quyền `600`), đưa `--cookies <bản chép>` cho yt-dlp, xong thì xoá. Lý do: yt-dlp ghi lại cookies khi kết thúc, mà Secret File chỉ đọc được, và hai lượt chạy cùng lúc không được ghi chồng lên nhau. Bước tải từ `googlevideo.com` không cần cookies (link đã ký sẵn). Bỏ chế độ: xoá biến `YOUTUBE_COOKIES_FILE`.
+
+## 7. Cookies Instagram (tài khoản phụ, D38)
+
+**Triệu chứng (2026-12-13):** link reel công khai, mở trên trình duyệt hay tool khác vẫn xem được, nhưng PasteGo báo "Không tìm thấy… có thể bài đã bị xoá". Nguyên nhân: Instagram bắt IP datacenter của Render đăng nhập. Với `--ignore-no-formats-error`, yt-dlp **không báo lỗi** mà trả về bài không có gì để tải. Từ D38 trường hợp này báo "riêng tư / cần đăng nhập", và log có dòng `request rejected` kèm `login wall (INSTAGRAM_COOKIES_FILE)`.
+
+**Lấy cookies (trên máy tính):**
+1. Tạo hoặc dùng một **tài khoản Instagram phụ**. Không dùng tài khoản chính: Instagram có thể khoá tài khoản bị dùng từ IP datacenter.
+2. Mở **cửa sổ ẩn danh**, cho phép extension "Get cookies.txt LOCALLY" chạy trong ẩn danh, rồi đăng nhập tài khoản phụ ở `https://www.instagram.com`. Xác nhận đăng nhập nếu Instagram hỏi.
+3. Đang ở `instagram.com`, bấm extension → **Export** (định dạng Netscape). File phải có các dòng `.instagram.com … sessionid …` và `csrftoken`.
+4. **Đóng cửa sổ ẩn danh**, không bấm Đăng xuất: đăng xuất làm `sessionid` trong file mất hiệu lực.
+5. File chứa phiên đăng nhập: **không** commit, **không** gửi qua chat. Xoá bản trên máy sau khi upload.
+
+**Đưa lên Render:**
+1. Render → `pastego` → **Environment** → **Secret Files** → **Add Secret File**: tên `instagram-cookies.txt`, dán nội dung file → Save.
+2. Cùng trang, biến `INSTAGRAM_COOKIES_FILE` = `/etc/secrets/instagram-cookies.txt` → Save. Render tự deploy lại.
+3. Kiểm: **Logs** có dòng `Instagram cookies on`. Nếu thấy `INSTAGRAM_COOKIES_FILE does not exist` thì tên Secret File không khớp, và **mọi link Instagram sẽ lỗi** cho tới khi sửa (hoặc xoá biến).
+4. Dán lại link reel từng lỗi: phải ra kết quả và tải được.
+
+**Khi nào làm lại:** link Instagram công khai lại báo "riêng tư / cần đăng nhập" và log có `login wall` hoặc `login required` → phiên hết hạn hoặc tài khoản phụ bị Instagram bắt xác minh. Đăng nhập lại tài khoản phụ, xử lý xác minh, xuất lại và thay Secret File.
+
+**Cách app dùng file:** giống YouTube (§6): mỗi lượt phân tích Instagram chép file sang `/tmp` (`600`), đưa `--cookies` cho yt-dlp, xong thì xoá. Cookies Instagram chỉ đi kèm link Instagram, cookies YouTube chỉ đi kèm link YouTube (`CookieFiles::for_url`). Bước tải từ `fbcdn.net` không cần cookies (link đã ký sẵn). Bỏ chế độ: xoá biến `INSTAGRAM_COOKIES_FILE`.

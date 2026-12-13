@@ -67,6 +67,7 @@ Viết dần theo [plan Phase 5](../phases/phase-5-plan.md).
 | [M33 — Trang YouTube và X](phase-5/m33-trang-youtube-x.md) | M33 | `const` làm mẫu `match`, `panic!` lúc khởi động bắt lỗi của mình, độ dài mảng là một phần của kiểu `[T; N]`, askama `extends` / `block` · Một nguồn sự thật: `site::PAGES` sinh route, footer, sitemap |
 | [M34 — Khung song ngữ](phase-5/m34-song-ngu.md) | M34 | `enum` + `Copy`, tự viết extractor bằng `impl FromRequestParts`, `Infallible`, struct literal bắt đủ trường (thiếu bản dịch = lỗi biên dịch), serde `rename_all`, khoá tuple trong `HashMap` và `Borrow`, `LazyLock` + `array::map`, `Response::into_parts` / `from_parts` · Web: open redirect và danh sách trắng, `Vary`, ETag theo nội dung, `Content-Language` |
 | [M35 — Nội dung tiếng Anh](phase-5/m35-noi-dung-tieng-anh.md) | M35 | askama: mỗi biến thể enum một template, `macro_rules!` (`ident`, `literal`, `ty`, lặp `$(…)*`), `match` phải đủ nhánh · Test giữ hai bản khớp: không còn chữ có dấu, cùng danh sách `id` |
+| [M36 — Cookies Instagram](phase-5/m36-instagram-cookies.md) | M36 | Lỗi người dùng thấy thì log phải thấy (`debug` → `warn`) · "Thành công" mà rỗng: `Result::map_err` chỉ đổi nhánh `Err` · Struct `CookieFiles` + `match` thay cho biến rời, `as_deref()` · let-else |
 
 ## Cách đọc
 

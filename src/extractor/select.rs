@@ -22,6 +22,9 @@ use super::{ExtractError, ExtractErrorKind, Limits};
 use crate::model::{Compat, Format, MediaInfo, MediaItem, MediaKind, Remote, Source};
 use crate::platform::Platform;
 
+/// Detail of the `NoMedia` error when a post has nothing to offer.
+pub const NO_MEDIA_DETAIL: &str = "no usable format or image";
+
 pub const MAX_FORMATS_PER_ITEM: usize = 3;
 
 /// Instagram/Facebook do not report the size of their progressive files.
@@ -93,7 +96,7 @@ pub fn from_ytdlp(
         return Err(if skipped_too_large {
             ExtractError::new(ExtractErrorKind::TooLarge, "every format is over the limit")
         } else {
-            ExtractError::new(ExtractErrorKind::NoMedia, "no usable format or image")
+            ExtractError::new(ExtractErrorKind::NoMedia, NO_MEDIA_DETAIL)
         });
     }
 

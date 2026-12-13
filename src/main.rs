@@ -36,12 +36,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else if !cfg!(debug_assertions) {
         tracing::warn!("ACCESS_KEY is not set: the site answers everyone");
     }
-    if let Some(file) = &config.youtube_cookies_file {
-        // The path only, never the content (a spare account's session).
+    // The path only, never the content (a spare account's session).
+    for (file, var, name) in [
+        (
+            &config.youtube_cookies_file,
+            "YOUTUBE_COOKIES_FILE",
+            "YouTube",
+        ),
+        (
+            &config.instagram_cookies_file,
+            "INSTAGRAM_COOKIES_FILE",
+            "Instagram",
+        ),
+    ] {
+        let Some(file) = file else { continue };
         if file.is_file() {
-            tracing::info!(file = %file.display(), "YouTube cookies on");
+            tracing::info!(file = %file.display(), "{name} cookies on");
         } else {
-            tracing::warn!(file = %file.display(), "YOUTUBE_COOKIES_FILE does not exist: YouTube links will fail");
+            tracing::warn!(file = %file.display(), "{var} does not exist: {name} links will fail");
         }
     }
     if let Some(client) = &config.youtube_player_client {
