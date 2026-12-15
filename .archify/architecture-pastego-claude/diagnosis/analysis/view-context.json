@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "e6b3cac7fc7295902b95fe79528f299b2325177b766d1c865bdb496f77c7ef1b",
+    "findingsSha256": "ee6d59bdceb44ce42bddfadbe20b9fb19f691c21c6498bb4e397de0367ed644f"
+  },
+  "run": {
+    "locale": "en",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node /home/ngoccnt/.claude/skills/archify/bin/archify.mjs start /tmp/claude-1064602331/s/629650602286/scratchpad/pastego-src --out /tmp/claude-1064602331/s/629650602286/scratchpad/diagnosis --locale en --language rust --baseline /tmp/claude-1064602331/s/629650602286/scratchpad/diagnosis/baseline.json --quality standard",
+      "shell": "POSIX sh"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**"
+    ],
+    "otherLanguages": [
+      {
+        "adapter": "ts",
+        "files": 15
+      },
+      {
+        "adapter": "py",
+        "files": 3
+      },
+      {
+        "adapter": "java",
+        "files": 1
+      }
+    ],
+    "boundaries": null
+  }
+}

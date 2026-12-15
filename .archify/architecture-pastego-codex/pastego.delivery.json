@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "32ab5388-6c41-474a-b7ee-a5793775f2f3",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/ngoccnt/Workspace/personal/video-downloader /.archify/architecture-pastego-20261215-141236/candidate.json",
+  "output": "/home/ngoccnt/Workspace/personal/video-downloader /.archify/architecture-pastego-20261215-141236/pastego.html",
+  "specification": {
+    "sha256": "febd677b43267bf2e4b2ef8ab019e562a37982997c8a473ba0e02d797da898cb",
+    "bytes": 24847
+  },
+  "artifact": {
+    "sha256": "a63665ddf7007e8a9c6832098bb2433c8d4a4c76e382b95236a84a874797db66",
+    "bytes": 1010870
+  }
+}

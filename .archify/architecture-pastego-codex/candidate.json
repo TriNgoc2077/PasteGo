@@ -1,0 +1,961 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "PasteGo · Kiến trúc hệ thống tải video và ảnh",
+    "locale": "vi",
+    "quality_profile": "showcase",
+    "output": ".archify/architecture-pastego-20261215-141236/pastego.html",
+    "repository": {
+      "url": "https://github.com/TriNgoc2077/Video-Downloader.git",
+      "revision": "3113b21c8d00c6bb7a53f84c6af7b454eb9c8b49"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Trình duyệt / PWA",
+      "sublabel": "Dán liên kết · chọn tệp",
+      "explanation": "Gửi tin nhắn hoặc URL dưới dạng JSON. Trang hiển thị ảnh xem trước, các định dạng và liên kết tải. Thiết bị hỗ trợ Web Share có thể chia sẻ tệp đã tải vào bộ nhớ.",
+      "sources": [
+        {
+          "path": "static/app.js",
+          "line": 198,
+          "end_line": 212
+        },
+        {
+          "path": "static/app.js",
+          "line": 363,
+          "end_line": 416
+        },
+        {
+          "path": "static/save.js",
+          "line": 138,
+          "end_line": 169
+        }
+      ],
+      "pos": [
+        764,
+        34
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "sw",
+      "type": "frontend",
+      "label": "Service worker",
+      "sublabel": "Cache Storage · /offline",
+      "explanation": "Ưu tiên cache cho tài nguyên tĩnh và mạng cho trang HTML. Bỏ qua /api, /dl, /zip, /share và tài nguyên khác nguồn.",
+      "sources": [
+        {
+          "path": "static/sw.js",
+          "line": 1,
+          "end_line": 55
+        }
+      ],
+      "pos": [
+        1008,
+        34
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "http",
+      "type": "backend",
+      "label": "Máy chủ Axum",
+      "sublabel": "Rust · Tokio · cổng 10000",
+      "explanation": "Một tiến trình Rust dùng chung AppState. Router chuyển yêu cầu qua lớp kiểm soát truy cập, nhận diện IP và giới hạn theo tuyến. Kết quả JSON và luồng tệp đi ngược về trình duyệt qua chính kết nối HTTP. Khi dừng, máy chủ chờ tối đa 10 giây cho yêu cầu đang chạy.",
+      "sources": [
+        {
+          "path": "src/main.rs",
+          "line": 62,
+          "end_line": 101
+        },
+        {
+          "path": "src/lib.rs",
+          "line": 49,
+          "end_line": 108
+        },
+        {
+          "path": "src/lib.rs",
+          "line": 116,
+          "end_line": 165
+        }
+      ],
+      "pos": [
+        520,
+        34
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "ops",
+      "type": "cloud",
+      "label": "Render · Singapore",
+      "sublabel": "Docker · dịch vụ pastego",
+      "explanation": "Blueprint khai báo một web service chạy Docker. Ảnh Debian chứa Rust binary, Python venv, FFmpeg và Deno. Người dùng pastego chạy ứng dụng. Render đặt thời gian trích xuất 90 giây và toàn bộ resolve 100 giây. Đây là cấu hình trong kho mã.",
+      "sources": [
+        {
+          "path": "render.yaml",
+          "line": 1,
+          "end_line": 44
+        },
+        {
+          "path": "Dockerfile",
+          "line": 28,
+          "end_line": 61
+        },
+        {
+          "path": "src/config.rs",
+          "line": 76,
+          "end_line": 102
+        }
+      ],
+      "pos": [
+        276,
+        34
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "security",
+      "label": "Kiểm soát truy cập",
+      "sublabel": "ACCESS_KEY tùy chọn · IP",
+      "explanation": "Khi đặt ACCESS_KEY, /unlock cấp cookie pg_access nếu khóa đúng. Yêu cầu thiếu quyền nhận 404. Hai tuyến sức khỏe luôn mở. Mặc định mỗi IP được 10 lượt resolve/phút, burst 5 và 3 luồng tải đồng thời. Quá hạn mức trả 429. Suất tải được giữ đến khi kết thúc hoặc ngắt kết nối.",
+      "sources": [
+        {
+          "path": "src/access.rs",
+          "line": 120,
+          "end_line": 177
+        },
+        {
+          "path": "src/limits.rs",
+          "line": 214,
+          "end_line": 285
+        },
+        {
+          "path": "src/lib.rs",
+          "line": 142,
+          "end_line": 164
+        }
+      ],
+      "pos": [
+        520,
+        174
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "pages",
+      "type": "frontend",
+      "label": "Trang web VI / EN",
+      "sublabel": "HTML · SEO · /static",
+      "explanation": "Máy chủ dựng sẵn HTML theo đường dẫn và ngôn ngữ trong RAM, hỗ trợ ETag và 304. Router còn phục vụ /share, đổi ngôn ngữ, robots.txt, sitemap, manifest và /sw.js. Chỉ nhóm trang và tài nguyên được nén HTTP.",
+      "sources": [
+        {
+          "path": "src/page_cache.rs",
+          "line": 1,
+          "end_line": 52
+        },
+        {
+          "path": "src/lib.rs",
+          "line": 126,
+          "end_line": 141
+        },
+        {
+          "path": "src/routes/pages.rs",
+          "line": 1,
+          "end_line": 46
+        }
+      ],
+      "pos": [
+        764,
+        174
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "health",
+      "type": "backend",
+      "label": "Tình trạng dịch vụ",
+      "sublabel": "/healthz · /readyz",
+      "explanation": "/healthz trả trạng thái và phiên bản. Tác vụ nền kiểm tra phiên bản yt-dlp, gallery-dl và FFmpeg lúc khởi động và mỗi phút. /readyz đọc kết quả gần nhất, trả 503 nếu chưa đủ ba công cụ sẵn sàng.",
+      "sources": [
+        {
+          "path": "src/routes/health.rs",
+          "line": 20,
+          "end_line": 51
+        },
+        {
+          "path": "src/readiness.rs",
+          "line": 62,
+          "end_line": 117
+        },
+        {
+          "path": "src/main.rs",
+          "line": 62,
+          "end_line": 67
+        }
+      ],
+      "pos": [
+        276,
+        174
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "resolve",
+      "type": "backend",
+      "label": "① Phân tích liên kết",
+      "sublabel": "POST /api/resolve",
+      "explanation": "Nhận tối đa 16 KiB JSON. Lấy liên kết được hỗ trợ đầu tiên, mở liên kết rút gọn rồi lấy MediaInfo. Kiểm tra danh sách gỡ trước khi cấp token cho từng định dạng. JSON trả tiêu đề, tác giả, ảnh xem trước, tùy chọn tải và thời hạn.",
+      "sources": [
+        {
+          "path": "src/routes/api.rs",
+          "line": 72,
+          "end_line": 118
+        },
+        {
+          "path": "src/routes/api.rs",
+          "line": 120,
+          "end_line": 189
+        },
+        {
+          "path": "src/lib.rs",
+          "line": 111,
+          "end_line": 114
+        }
+      ],
+      "pos": [
+        276,
+        314
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "short",
+      "type": "database",
+      "label": "Liên kết rút gọn",
+      "sublabel": "RAM · 24 giờ",
+      "explanation": "URL thường đi thẳng đến bước tra MediaInfo. Với liên kết rút gọn chưa có trong cache, Rust gửi GET và đọc Location. Mỗi đích được chuẩn hóa lại trước khi kết nối, tối đa 5 lần chuyển hướng.",
+      "sources": [
+        {
+          "path": "src/cache.rs",
+          "line": 69,
+          "end_line": 100
+        },
+        {
+          "path": "src/platform.rs",
+          "line": 492,
+          "end_line": 520
+        },
+        {
+          "path": "src/platform.rs",
+          "line": 557,
+          "end_line": 579
+        }
+      ],
+      "pos": [
+        32,
+        314
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "media",
+      "type": "database",
+      "label": "Bộ nhớ MediaInfo",
+      "sublabel": "RAM · 10 phút · 10.000 mục",
+      "explanation": "Khóa là URL đã chuẩn hóa sau khi mở liên kết rút gọn. Nhiều yêu cầu đồng thời cho cùng URL dùng chung một lần trích xuất. Chỉ lưu kết quả thành công, không lưu nội dung tệp.",
+      "sources": [
+        {
+          "path": "src/cache.rs",
+          "line": 1,
+          "end_line": 60
+        }
+      ],
+      "pos": [
+        276,
+        454
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "remove",
+      "type": "security",
+      "label": "Danh sách gỡ bài",
+      "sublabel": "TAKEDOWN_FILE tùy chọn",
+      "explanation": "Tác vụ nền đọc lại tệp khi thay đổi. Resolve kiểm tra cặp nền tảng và ID kể cả khi cache có kết quả. Bài bị gỡ không được cấp liên kết mới. Hai tuyến tải kiểm tra token đã cấp riêng.",
+      "sources": [
+        {
+          "path": "src/takedown.rs",
+          "line": 95,
+          "end_line": 119
+        },
+        {
+          "path": "src/takedown.rs",
+          "line": 138,
+          "end_line": 155
+        },
+        {
+          "path": "src/routes/api.rs",
+          "line": 103,
+          "end_line": 109
+        }
+      ],
+      "pos": [
+        32,
+        174
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "token",
+      "type": "security",
+      "label": "Token tải · 1 giờ",
+      "sublabel": "XChaCha20-Poly1305",
+      "explanation": "Job chứa nguồn, tên tệp hoặc danh sách mục ZIP. Rust nén JSON, mã hóa có xác thực và mã hóa base64url. Khi mở, thử khóa hiện tại rồi khóa trước nếu có, kiểm tra phiên bản và hạn sử dụng. Không cần lưu phiên tải trong cơ sở dữ liệu.",
+      "sources": [
+        {
+          "path": "src/token.rs",
+          "line": 1,
+          "end_line": 70
+        },
+        {
+          "path": "src/token.rs",
+          "line": 153,
+          "end_line": 215
+        },
+        {
+          "path": "src/token.rs",
+          "line": 216,
+          "end_line": 276
+        }
+      ],
+      "pos": [
+        520,
+        314
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "router",
+      "type": "backend",
+      "label": "Chọn công cụ",
+      "sublabel": "Nền tảng · loại URL",
+      "explanation": "Ảnh TikTok đi thẳng tới gallery-dl. Video TikTok, video Facebook, Instagram và YouTube chỉ dùng yt-dlp. Với X và các URL TikTok hoặc Facebook còn lại, chỉ thử gallery-dl sau lỗi Unsupported, NoMedia hoặc LoginRequired của yt-dlp. Hai công cụ dùng chung giới hạn tiến trình và trả JSON cho Rust.",
+      "sources": [
+        {
+          "path": "src/extractor/mod.rs",
+          "line": 112,
+          "end_line": 123
+        },
+        {
+          "path": "src/extractor/mod.rs",
+          "line": 293,
+          "end_line": 384
+        },
+        {
+          "path": "src/extractor/process.rs",
+          "line": 60,
+          "end_line": 126
+        }
+      ],
+      "pos": [
+        276,
+        594
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "yt",
+      "type": "backend",
+      "label": "yt-dlp · Python",
+      "sublabel": "JSON · Deno cho YouTube",
+      "explanation": "Tiến trình con chạy với -J. Rust chọn định dạng và kiểm tra thời lượng khi biết. YouTube giới hạn tối đa 180 giây hoặc thấp hơn theo cấu hình. Deno hỗ trợ xử lý JavaScript. Có thể cấu hình proxy trích xuất.",
+      "sources": [
+        {
+          "path": "src/extractor/ytdlp.rs",
+          "line": 103,
+          "end_line": 184
+        },
+        {
+          "path": "src/extractor/select.rs",
+          "line": 49,
+          "end_line": 129
+        },
+        {
+          "path": "Dockerfile",
+          "line": 35,
+          "end_line": 43
+        }
+      ],
+      "pos": [
+        520,
+        594
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "cookie",
+      "type": "security",
+      "label": "Cookie theo nền tảng",
+      "sublabel": "YouTube · Instagram",
+      "explanation": "Nếu đã cấu hình, bộ điều hợp Rust sao chép tệp cookie đúng nền tảng sang tệp tạm riêng cho mỗi lần gọi yt-dlp. Bản sao được xóa khi kết thúc.",
+      "sources": [
+        {
+          "path": "render.yaml",
+          "line": 29,
+          "end_line": 38
+        },
+        {
+          "path": "src/extractor/ytdlp.rs",
+          "line": 71,
+          "end_line": 90
+        },
+        {
+          "path": "src/extractor/ytdlp.rs",
+          "line": 204,
+          "end_line": 253
+        }
+      ],
+      "pos": [
+        520,
+        454
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "gallery",
+      "type": "backend",
+      "label": "gallery-dl · Python",
+      "sublabel": "Ảnh TikTok · dự phòng",
+      "explanation": "Chạy -j với URL đã kiểm tra và proxy nếu cấu hình. Rust phân tích các bản ghi JSON thành bài đăng và danh sách tệp.",
+      "sources": [
+        {
+          "path": "src/extractor/gallerydl.rs",
+          "line": 53,
+          "end_line": 79
+        },
+        {
+          "path": "src/extractor/gallerydl.rs",
+          "line": 155,
+          "end_line": 220
+        }
+      ],
+      "pos": [
+        276,
+        734
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "social",
+      "type": "external",
+      "label": "Nền tảng nguồn",
+      "sublabel": "TikTok · IG · FB · YouTube · X",
+      "explanation": "Cung cấp đích chuyển hướng và thông tin bài đăng. Công cụ lấy siêu dữ liệu và địa chỉ media để Rust tạo các tùy chọn tải.",
+      "sources": [
+        {
+          "path": "src/platform.rs",
+          "line": 58,
+          "end_line": 120
+        },
+        {
+          "path": "src/extractor/mod.rs",
+          "line": 293,
+          "end_line": 307
+        }
+      ],
+      "pos": [
+        32,
+        734
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "download",
+      "type": "backend",
+      "label": "② Tải theo token",
+      "sublabel": "GET /dl hoặc /zip",
+      "explanation": "/dl/{token} chỉ nhận Job::File. /zip/{token} chỉ nhận Job::Zip. Sai loại bị từ chối trước khi kết nối CDN. Phản hồi mang tên tệp và Cache-Control private, no-store. Máy chủ truyền dữ liệu liên tục, không lưu bản media trên đĩa.",
+      "sources": [
+        {
+          "path": "src/routes/download.rs",
+          "line": 11,
+          "end_line": 32
+        },
+        {
+          "path": "src/routes/zip.rs",
+          "line": 11,
+          "end_line": 23
+        },
+        {
+          "path": "src/stream/mod.rs",
+          "line": 195,
+          "end_line": 214
+        }
+      ],
+      "pos": [
+        764,
+        314
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "direct",
+      "type": "backend",
+      "label": "Tệp nguyên bản",
+      "sublabel": "Rust · Range / If-Range",
+      "explanation": "Rust chuyển tiếp Range hợp lệ để tải tiếp, sao chép các header cần thiết và giới hạn số byte cả khi chưa biết kích thước. Client reqwest kiểm tra đích chuyển hướng theo chính sách CDN.",
+      "sources": [
+        {
+          "path": "src/stream/direct.rs",
+          "line": 32,
+          "end_line": 99
+        },
+        {
+          "path": "src/stream/direct.rs",
+          "line": 101,
+          "end_line": 149
+        },
+        {
+          "path": "src/stream/mod.rs",
+          "line": 121,
+          "end_line": 149
+        }
+      ],
+      "pos": [
+        1008,
+        314
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "zip",
+      "type": "backend",
+      "label": "Đóng gói ZIP",
+      "sublabel": "Từ 2 tệp trực tiếp",
+      "explanation": "Mỗi mục lấy định dạng Direct đầu tiên. Bỏ qua mục chỉ có thể ghép. Rust mở tệp đầu trước khi phản hồi, sau đó đọc tuần tự và tạo ZIP ngay khi truyền. Lỗi giữa chừng làm ngắt luồng.",
+      "sources": [
+        {
+          "path": "src/routes/api.rs",
+          "line": 165,
+          "end_line": 189
+        },
+        {
+          "path": "src/stream/zip.rs",
+          "line": 255,
+          "end_line": 335
+        },
+        {
+          "path": "src/stream/zip.rs",
+          "line": 365,
+          "end_line": 416
+        }
+      ],
+      "pos": [
+        764,
+        454
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "mux",
+      "type": "backend",
+      "label": "Điều phối ghép",
+      "sublabel": "Rust · video và âm thanh",
+      "explanation": "Rust kiểm tra cả hai URL, chờ tối đa 10 giây để lấy suất FFmpeg và 30 giây cho dữ liệu đầu tiên. Với video googlevideo.com, Rust tải từng đoạn 10 MiB rồi ghi vào stdin. Khi người dùng ngắt kết nối, tiến trình con bị dừng.",
+      "sources": [
+        {
+          "path": "src/stream/mux.rs",
+          "line": 43,
+          "end_line": 136
+        },
+        {
+          "path": "src/stream/chunked.rs",
+          "line": 20,
+          "end_line": 95
+        },
+        {
+          "path": "src/stream/mod.rs",
+          "line": 139,
+          "end_line": 158
+        }
+      ],
+      "pos": [
+        764,
+        594
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "ff",
+      "type": "backend",
+      "label": "FFmpeg · tiến trình con",
+      "sublabel": "-c copy · MP4 phân mảnh",
+      "explanation": "FFmpeg tự đọc âm thanh từ CDN. Video đến từ stdin đối với googlevideo.com, các trường hợp khác FFmpeg tự đọc URL. FFmpeg ghép hai luồng mà không mã hóa lại và trả MP4 qua stdout cho Rust.",
+      "sources": [
+        {
+          "path": "src/stream/mux.rs",
+          "line": 239,
+          "end_line": 302
+        },
+        {
+          "path": "src/stream/mux.rs",
+          "line": 61,
+          "end_line": 104
+        }
+      ],
+      "pos": [
+        764,
+        734
+      ],
+      "size": [
+        162,
+        68
+      ]
+    },
+    {
+      "id": "cdn",
+      "type": "external",
+      "label": "CDN phân phối tệp",
+      "sublabel": "HTTPS · miền cho phép",
+      "explanation": "Máy chủ chỉ chấp nhận URL HTTPS thuộc các miền CDN cho phép. Ví dụ gồm fbcdn.net, tiktokcdn.com, googlevideo.com và twimg.com. Trình duyệt có thể tải trực tiếp ảnh xem trước từ URL trong JSON.",
+      "sources": [
+        {
+          "path": "src/stream/mod.rs",
+          "line": 32,
+          "end_line": 90
+        },
+        {
+          "path": "src/stream/mod.rs",
+          "line": 121,
+          "end_line": 137
+        },
+        {
+          "path": "static/sw.js",
+          "line": 38,
+          "end_line": 44
+        }
+      ],
+      "pos": [
+        1008,
+        594
+      ],
+      "size": [
+        162,
+        68
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "web-sw",
+      "from": "web",
+      "to": "sw",
+      "label": "Tệp tĩnh",
+      "variant": "default"
+    },
+    {
+      "id": "web-http",
+      "from": "web",
+      "to": "http",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "http-web",
+      "from": "http",
+      "to": "web",
+      "label": "HTML · JSON · tệp",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ops-http",
+      "from": "ops",
+      "to": "http",
+      "label": "GET /healthz",
+      "variant": "default"
+    },
+    {
+      "id": "http-health",
+      "from": "http",
+      "to": "health",
+      "label": "Hai tuyến mở",
+      "variant": "default"
+    },
+    {
+      "id": "http-gate",
+      "from": "http",
+      "to": "gate",
+      "label": "Kiểm tra quyền",
+      "variant": "security"
+    },
+    {
+      "id": "gate-pages",
+      "from": "gate",
+      "to": "pages",
+      "label": "GET trang",
+      "variant": "default"
+    },
+    {
+      "id": "gate-resolve",
+      "from": "gate",
+      "to": "resolve",
+      "label": "POST hợp lệ",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gate-download",
+      "from": "gate",
+      "to": "download",
+      "label": "GET kèm token",
+      "variant": "emphasis"
+    },
+    {
+      "id": "resolve-short",
+      "from": "resolve",
+      "to": "short",
+      "label": "Mở URL ngắn",
+      "variant": "default"
+    },
+    {
+      "id": "short-social",
+      "from": "short",
+      "to": "social",
+      "label": "Khi chưa lưu",
+      "variant": "default"
+    },
+    {
+      "id": "resolve-media",
+      "from": "resolve",
+      "to": "media",
+      "label": "Tra URL chuẩn",
+      "variant": "default"
+    },
+    {
+      "id": "media-router",
+      "from": "media",
+      "to": "router",
+      "label": "Khi chưa lưu",
+      "variant": "default"
+    },
+    {
+      "id": "resolve-remove",
+      "from": "resolve",
+      "to": "remove",
+      "label": "Tra ID bài",
+      "variant": "security"
+    },
+    {
+      "id": "resolve-token",
+      "from": "resolve",
+      "to": "token",
+      "label": "Cấp nếu được phép",
+      "variant": "security"
+    },
+    {
+      "id": "download-token",
+      "from": "download",
+      "to": "token",
+      "label": "Mở và xác thực",
+      "variant": "security"
+    },
+    {
+      "id": "router-yt",
+      "from": "router",
+      "to": "yt",
+      "label": "Trừ ảnh TikTok",
+      "variant": "default"
+    },
+    {
+      "id": "router-gallery",
+      "from": "router",
+      "to": "gallery",
+      "label": "Ảnh TikTok / dự phòng",
+      "variant": "default"
+    },
+    {
+      "id": "yt-cookie",
+      "from": "yt",
+      "to": "cookie",
+      "label": "Nếu cấu hình",
+      "variant": "security"
+    },
+    {
+      "id": "yt-social",
+      "from": "yt",
+      "to": "social",
+      "label": "Đọc bài",
+      "variant": "default"
+    },
+    {
+      "id": "gallery-social",
+      "from": "gallery",
+      "to": "social",
+      "label": "Lấy danh sách",
+      "variant": "default"
+    },
+    {
+      "id": "download-direct",
+      "from": "download",
+      "to": "direct",
+      "label": "File · Direct",
+      "variant": "default"
+    },
+    {
+      "id": "download-zip",
+      "from": "download",
+      "to": "zip",
+      "label": "Job · Zip",
+      "variant": "default"
+    },
+    {
+      "id": "download-mux",
+      "from": "download",
+      "to": "mux",
+      "label": "File · Muxed",
+      "variant": "default"
+    },
+    {
+      "id": "mux-ff",
+      "from": "mux",
+      "to": "ff",
+      "label": "Chạy và đọc MP4",
+      "variant": "default"
+    },
+    {
+      "id": "direct-cdn",
+      "from": "direct",
+      "to": "cdn",
+      "label": "GET / Range",
+      "variant": "default"
+    },
+    {
+      "id": "zip-cdn",
+      "from": "zip",
+      "to": "cdn",
+      "label": "GET tuần tự",
+      "variant": "default"
+    },
+    {
+      "id": "mux-cdn",
+      "from": "mux",
+      "to": "cdn",
+      "label": "Range YouTube",
+      "variant": "default"
+    },
+    {
+      "id": "ff-cdn",
+      "from": "ff",
+      "to": "cdn",
+      "label": "Âm thanh · video khác",
+      "variant": "default"
+    },
+    {
+      "id": "web-cdn",
+      "from": "web",
+      "to": "cdn",
+      "label": "Ảnh xem trước",
+      "variant": "default"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "01 · Tìm định dạng",
+      "items": [
+        "Rust mở URL ngắn trước khi tra cache.",
+        "Cùng URL chỉ trích xuất một lần đồng thời.",
+        "Bài bị gỡ không được cấp token mới."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "02 · Nhận tệp",
+      "items": [
+        "Token chứa đủ dữ liệu để tải trong 1 giờ.",
+        "Tệp đơn có thể tải tiếp bằng Range.",
+        "ZIP và MP4 ghép được tạo khi truyền."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Giới hạn mặc định",
+      "items": [
+        "Mỗi IP có 10 lượt phân tích/phút và 3 luồng tải.",
+        "4 suất trích xuất và 4 suất FFmpeg riêng.",
+        "Tệp tối đa 500 MiB, ZIP tối đa 1.000 MiB."
+      ]
+    }
+  ]
+}

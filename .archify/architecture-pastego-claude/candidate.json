@@ -1,0 +1,610 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Kiến trúc hệ thống PasteGo",
+    "output": ".archify/architecture-pastego-20261215-141320/pastego.html",
+    "locale": "vi",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/TriNgoc2077/Video-Downloader.git",
+      "provider": "github",
+      "revision": "3113b21c8d00c6bb7a53f84c6af7b454eb9c8b49"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "label": "Trình duyệt / PWA",
+      "sublabel": "app.js · sw.js",
+      "explanation": "Trang chủ gửi văn bản dán vào tới POST /api/resolve rồi dựng kết quả từ JSON bằng <template>. Service worker chỉ cache /static và trang offline; /api, /dl, /zip, /share luôn đi thẳng ra mạng. Android Share Target mở /share, trang đó lại gọi /api/resolve như một lần dán.",
+      "sources": [
+        {
+          "path": "static/app.js",
+          "line": 190,
+          "end_line": 205,
+          "label": "fetch /api/resolve"
+        },
+        {
+          "path": "static/sw.js",
+          "line": 1,
+          "end_line": 16,
+          "label": "service worker bypass"
+        },
+        {
+          "path": "src/routes/pages.rs",
+          "line": 509,
+          "end_line": 530,
+          "label": "/share target"
+        }
+      ]
+    },
+    {
+      "id": "uptime",
+      "type": "external",
+      "label": "UptimeRobot",
+      "sublabel": "ping",
+      "sources": [
+        {
+          "path": "render.yaml",
+          "line": 12,
+          "end_line": 14
+        },
+        {
+          "path": "docs/ops/deploy-render.md",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "id": "render_edge",
+      "type": "cloud",
+      "label": "Render edge",
+      "sublabel": "HTTPS",
+      "sources": [
+        {
+          "path": "render.yaml",
+          "line": 1,
+          "end_line": 14
+        }
+      ]
+    },
+    {
+      "id": "github",
+      "type": "external",
+      "label": "GitHub",
+      "sublabel": "Dependabot · CI",
+      "explanation": "Dependabot mở PR khi yt-dlp / gallery-dl có bản mới (requirements.txt). Workflow tools-check build image và chạy thử công cụ + /readyz. Merge vào master thì Render tự build lại Dockerfile và deploy.",
+      "sources": [
+        {
+          "path": ".github/dependabot.yml",
+          "line": 1,
+          "end_line": 23
+        },
+        {
+          "path": ".github/workflows/tools-check.yml",
+          "line": 1,
+          "end_line": 40
+        },
+        {
+          "path": "requirements.txt",
+          "line": 1,
+          "end_line": 9
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "security",
+      "label": "Access gate",
+      "sublabel": "cookie pg_access",
+      "explanation": "Lớp ngoài cùng. Khi có ACCESS_KEY: /unlock?key= đặt cookie sha256 (1 năm) rồi 303 về /; request không có cookie đúng nhận 404 trơn. Chỉ /healthz và /readyz luôn mở.",
+      "sources": [
+        {
+          "path": "src/access.rs",
+          "line": 1,
+          "end_line": 21
+        },
+        {
+          "path": "src/access.rs",
+          "line": 119,
+          "end_line": 142,
+          "label": "gate middleware"
+        }
+      ]
+    },
+    {
+      "id": "limits",
+      "type": "security",
+      "label": "identify + rate limit",
+      "sublabel": "IP · quota/phút",
+      "explanation": "identify chọn IP client (chỉ tin X-Forwarded-For từ TRUSTED_PROXIES). limit_resolve giới hạn /api/resolve theo phút; limit_streams giữ slot cho mỗi /dl, /zip tới khi body gửi xong. Log chỉ có hash của IP. i18n::localize_errors dịch lỗi JSON.",
+      "sources": [
+        {
+          "path": "src/limits.rs",
+          "line": 1,
+          "end_line": 16
+        },
+        {
+          "path": "src/limits.rs",
+          "line": 238,
+          "end_line": 280
+        },
+        {
+          "path": "src/lib.rs",
+          "line": 152,
+          "end_line": 165,
+          "label": "layer order"
+        }
+      ]
+    },
+    {
+      "id": "pages",
+      "type": "backend",
+      "label": "Trang SSR + PWA",
+      "sublabel": "askama · EN|VI",
+      "explanation": "Mọi trang trong site::PAGES render sẵn lúc khởi động (2 ngôn ngữ) có ETag; thêm /share, /lang, robots, sitemap, manifest, sw.js và /static (CSS/JS gói vào binary, tên có hash). Chỉ nhóm này được nén gzip/br.",
+      "sources": [
+        {
+          "path": "src/lib.rs",
+          "line": 126,
+          "end_line": 141
+        },
+        {
+          "path": "src/page_cache.rs",
+          "line": 1,
+          "end_line": 12
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "type": "backend",
+      "label": "/healthz · /readyz",
+      "sublabel": "tool check 60 s",
+      "sources": [
+        {
+          "path": "src/routes/health.rs",
+          "line": 1,
+          "end_line": 27
+        },
+        {
+          "path": "src/readiness.rs",
+          "line": 1,
+          "end_line": 23
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "POST /api/resolve",
+      "sublabel": "timeout chung",
+      "explanation": "Tách link đầu tiên trong văn bản → mở link rút gọn → cache/extractor → kiểm danh sách gỡ → phát một token cho mỗi lựa chọn (+ token ZIP khi có từ 2 file). Toàn bộ chạy trong RESOLVE_TIMEOUT.",
+      "sources": [
+        {
+          "path": "src/routes/api.rs",
+          "line": 72,
+          "end_line": 118
+        },
+        {
+          "path": "src/routes/api.rs",
+          "line": 120,
+          "end_line": 190,
+          "label": "build_response + zip"
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "type": "backend",
+      "label": "platform",
+      "sublabel": "chuẩn hoá · mở link rút gọn",
+      "explanation": "extract_url lấy link IG/FB/TikTok/YouTube/X đầu tiên và chuẩn hoá. expand đi từng bước redirect, kiểm đích trước khi kết nối; ShortLinkCache nhớ kết quả 24 h.",
+      "sources": [
+        {
+          "path": "src/platform.rs",
+          "line": 189
+        },
+        {
+          "path": "src/platform.rs",
+          "line": 489,
+          "end_line": 521,
+          "label": "expand"
+        },
+        {
+          "path": "src/cache.rs",
+          "line": 69,
+          "end_line": 101,
+          "label": "ShortLinkCache"
+        }
+      ]
+    },
+    {
+      "id": "cache",
+      "type": "database",
+      "label": "MediaCache",
+      "sublabel": "RAM · 10 phút",
+      "sources": [
+        {
+          "path": "src/cache.rs",
+          "line": 1,
+          "end_line": 60
+        }
+      ]
+    },
+    {
+      "id": "takedown",
+      "type": "database",
+      "label": "Danh sách gỡ",
+      "sublabel": "tuỳ chọn",
+      "sources": [
+        {
+          "path": "src/takedown.rs",
+          "line": 1,
+          "end_line": 20
+        },
+        {
+          "path": "docs/ops/deploy-render.md",
+          "line": 61
+        }
+      ]
+    },
+    {
+      "id": "router",
+      "type": "backend",
+      "label": "Extractor Router",
+      "sublabel": "chọn tool",
+      "explanation": "TikTok ảnh → gallery-dl; IG, YouTube, video FB/TikTok → yt-dlp; bài FB, X và link TikTok chưa rõ → yt-dlp rồi gallery-dl nếu yt-dlp báo Unsupported / NoMedia / LoginRequired.",
+      "sources": [
+        {
+          "path": "src/extractor/mod.rs",
+          "line": 284,
+          "end_line": 308,
+          "label": "routing table"
+        },
+        {
+          "path": "src/extractor/mod.rs",
+          "line": 352,
+          "end_line": 385,
+          "label": "fallback"
+        }
+      ]
+    },
+    {
+      "id": "ytdlp",
+      "type": "backend",
+      "label": "yt-dlp",
+      "sublabel": "subprocess · Deno",
+      "explanation": "Chạy qua ProcessRunner (giới hạn đồng thời, timeout, giới hạn stdout, kill_on_drop). YouTube dùng cache riêng trong /tmp; YouTube và Instagram nhận --cookies từ một bản chép 600 tạo mỗi lượt rồi xoá.",
+      "sources": [
+        {
+          "path": "src/extractor/ytdlp.rs",
+          "line": 103,
+          "end_line": 146,
+          "label": "command line"
+        },
+        {
+          "path": "src/extractor/ytdlp.rs",
+          "line": 148,
+          "end_line": 186
+        },
+        {
+          "path": "src/extractor/process.rs",
+          "line": 50,
+          "end_line": 125,
+          "label": "ProcessRunner"
+        }
+      ]
+    },
+    {
+      "id": "gallerydl",
+      "type": "backend",
+      "label": "gallery-dl",
+      "sublabel": "subprocess · ảnh",
+      "sources": [
+        {
+          "path": "src/extractor/gallerydl.rs",
+          "line": 53,
+          "end_line": 70
+        }
+      ]
+    },
+    {
+      "id": "cookies",
+      "type": "database",
+      "label": "Cookies tài khoản phụ",
+      "sublabel": "Secret Files",
+      "sources": [
+        {
+          "path": "src/extractor/ytdlp.rs",
+          "line": 70,
+          "end_line": 90,
+          "label": "CookieFiles::for_url"
+        },
+        {
+          "path": "render.yaml",
+          "line": 29,
+          "end_line": 38
+        }
+      ]
+    },
+    {
+      "id": "tokens",
+      "type": "security",
+      "label": "Tokens",
+      "sublabel": "XChaCha20 · 1 h",
+      "explanation": "Job (URL CDN, header, tên file) → JSON → deflate → mã hoá → base64url. Server không cần database: mọi thứ để tải nằm trong token, trình duyệt không đọc hay sửa được.",
+      "sources": [
+        {
+          "path": "src/token.rs",
+          "line": 1,
+          "end_line": 38
+        },
+        {
+          "path": "src/token.rs",
+          "line": 172,
+          "end_line": 174,
+          "label": "issue"
+        }
+      ]
+    },
+    {
+      "id": "downloads",
+      "type": "backend",
+      "label": "GET /dl · /zip",
+      "sublabel": "mở token",
+      "sources": [
+        {
+          "path": "src/routes/download.rs",
+          "line": 13,
+          "end_line": 32
+        },
+        {
+          "path": "src/routes/zip.rs",
+          "line": 11,
+          "end_line": 23
+        }
+      ]
+    },
+    {
+      "id": "streamer",
+      "type": "backend",
+      "label": "Streamer",
+      "sublabel": "direct · mux · ZIP",
+      "explanation": "direct: một file CDN qua thẳng, có Range. mux: ffmpeg -c copy ghép hình + tiếng ra stdout (YouTube: server tải hình theo khúc 10 MB đưa vào stdin). zip: tải lần lượt, ghép ZIP khi đang gửi. Chỉ cho phép domain trong CDN_DOMAINS.",
+      "sources": [
+        {
+          "path": "src/stream/mod.rs",
+          "line": 1,
+          "end_line": 46,
+          "label": "CDN allowlist"
+        },
+        {
+          "path": "src/stream/mux.rs",
+          "line": 1,
+          "end_line": 19
+        },
+        {
+          "path": "src/stream/direct.rs",
+          "line": 1,
+          "end_line": 9
+        }
+      ]
+    },
+    {
+      "id": "platforms",
+      "type": "external",
+      "label": "Nền tảng",
+      "sublabel": "IG FB TikTok YT X",
+      "sources": [
+        {
+          "path": "src/extractor/mod.rs",
+          "line": 294,
+          "end_line": 307
+        }
+      ]
+    },
+    {
+      "id": "cdn",
+      "type": "external",
+      "label": "CDN media",
+      "sublabel": "fbcdn · googlevideo…",
+      "sources": [
+        {
+          "path": "src/stream/mod.rs",
+          "line": 32,
+          "end_line": 46
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Container Docker trên Render · tiến trình pastego (axum) + tool con",
+      "wraps": [
+        "gate",
+        "limits",
+        "pages",
+        "health",
+        "api",
+        "platform",
+        "cache",
+        "takedown",
+        "router",
+        "ytdlp",
+        "gallerydl",
+        "cookies",
+        "tokens",
+        "downloads",
+        "streamer"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "browser",
+      "to": "render_edge",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "from": "uptime",
+      "to": "render_edge",
+      "label": "/healthz",
+      "variant": "dashed"
+    },
+    {
+      "from": "github",
+      "to": "render_edge",
+      "label": "deploy",
+      "variant": "dashed"
+    },
+    {
+      "from": "render_edge",
+      "to": "gate",
+      "label": ":10000",
+      "variant": "emphasis"
+    },
+    {
+      "from": "gate",
+      "to": "health",
+      "label": "luôn mở"
+    },
+    {
+      "from": "gate",
+      "to": "limits",
+      "label": "cookie đúng",
+      "variant": "security"
+    },
+    {
+      "from": "limits",
+      "to": "pages",
+      "label": "GET trang"
+    },
+    {
+      "from": "limits",
+      "to": "api",
+      "label": "POST JSON",
+      "variant": "emphasis"
+    },
+    {
+      "from": "limits",
+      "to": "downloads",
+      "label": "GET /dl",
+      "variant": "emphasis"
+    },
+    {
+      "from": "api",
+      "to": "platform",
+      "label": "tách link"
+    },
+    {
+      "from": "platform",
+      "to": "platforms",
+      "label": "redirect",
+      "variant": "dashed"
+    },
+    {
+      "from": "api",
+      "to": "cache",
+      "label": "tra cache",
+      "variant": "emphasis"
+    },
+    {
+      "from": "api",
+      "to": "takedown",
+      "label": "kiểm id"
+    },
+    {
+      "from": "cache",
+      "to": "router",
+      "label": "miss",
+      "variant": "emphasis"
+    },
+    {
+      "from": "router",
+      "to": "ytdlp",
+      "label": "đa số",
+      "variant": "emphasis"
+    },
+    {
+      "from": "router",
+      "to": "gallerydl",
+      "label": "fallback"
+    },
+    {
+      "from": "ytdlp",
+      "to": "cookies",
+      "label": "YT, IG",
+      "variant": "security"
+    },
+    {
+      "from": "ytdlp",
+      "to": "platforms",
+      "label": "metadata"
+    },
+    {
+      "from": "gallerydl",
+      "to": "platforms",
+      "label": "metadata"
+    },
+    {
+      "from": "api",
+      "to": "tokens",
+      "label": "niêm phong",
+      "variant": "security"
+    },
+    {
+      "from": "downloads",
+      "to": "tokens",
+      "label": "mở",
+      "variant": "security"
+    },
+    {
+      "from": "downloads",
+      "to": "streamer",
+      "variant": "emphasis"
+    },
+    {
+      "from": "streamer",
+      "to": "cdn",
+      "label": "Range",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Hai bước của một lượt tải",
+      "items": [
+        "1. POST /api/resolve trả JSON: thông tin bài + link /dl/{token} cho mỗi chất lượng",
+        "2. Bấm tải: GET /dl hoặc /zip, server mở token và stream từ CDN về máy",
+        "Cùng bài trong 10 phút: lấy từ MediaCache, không chạy yt-dlp lại"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Riêng tư và an toàn",
+      "items": [
+        "Access gate chạy trước mọi lớp; người lạ chỉ thấy 404",
+        "MediaInfo (URL CDN, cookies TikTok) chỉ ra ngoài trong token đã mã hoá",
+        "Cookies tài khoản phụ chỉ gửi cho đúng nền tảng của nó; log không có IP hay token"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Không lưu gì",
+      "items": [
+        "Không database; cache chỉ trong RAM",
+        "File đi thẳng CDN → server → máy, không ghi xuống đĩa",
+        "Hỏng giữa chừng thì cắt kết nối để máy không lưu nửa video"
+      ]
+    }
+  ]
+}
